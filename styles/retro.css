@@ -1,0 +1,101 @@
+/* Retro style (?style=retro): the logo on an 80s/90s tube TV.
+   Every rule is scoped to body[data-style="retro"], so the basic logo never changes.
+   screen.js sets --line (the height of one scanline) and --snow (a tile of static). */
+.crt { display: none; }
+
+[data-style="retro"] {
+  --glitch-red: #ff2f4e;
+  --glitch-cyan: #22e6ff;
+}
+
+/* The picture: a VCR-blue tile and warm white letters. The colours don't quite
+   line up at the edges and the bright parts bleed into the glass. */
+[data-style="retro"] .main,
+[data-style="retro"] .slice { overflow: visible; }
+[data-style="retro"] #logo stop:first-child { stop-color: #3f55f0; }
+[data-style="retro"] #logo stop:last-child { stop-color: #1b1f9c; }
+[data-style="retro"] .tile-edge { fill: #7f92ff; }
+[data-style="retro"] .main .tile { filter: drop-shadow(0 0 46px rgba(70, 96, 255, 0.55)); }
+[data-style="retro"] .letter { fill: #fff6df; }
+/* Lengths here are in the logo's own units: it is 1024 wide. */
+[data-style="retro"] .main .letter,
+[data-style="retro"] .slice .letter {
+  filter:
+    drop-shadow(-7px 0 0 rgba(255, 32, 78, 0.8))
+    drop-shadow(7px 0 0 rgba(0, 226, 255, 0.7))
+    drop-shadow(0 0 20px rgba(255, 236, 190, 0.5));
+}
+
+/* The TV itself: layers over the picture, under the menu and help text. */
+[data-style="retro"] .crt {
+  display: block;
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.crt > * { position: absolute; inset: 0; }
+
+/* Light from the tube, so the screen looks switched on around the logo too. */
+.crt-glow {
+  background: radial-gradient(ellipse 75% 80% at 50% 48%, rgba(96, 120, 255, 0.2), rgba(60, 70, 190, 0.08) 55%, transparent 80%);
+  mix-blend-mode: screen;
+}
+
+/* Static: a tile of noise that jumps around about 12 times a second. */
+.crt-static,
+.crt-track {
+  background: var(--snow) 0 0 / calc(var(--line, 4px) * 160);
+  image-rendering: pixelated;
+  mix-blend-mode: screen;
+}
+.crt-static { opacity: 0.07; }
+[data-style="retro"] .crt-static,
+[data-style="retro"] .crt-track { animation: crt-static 0.66s steps(1) infinite; }
+@keyframes crt-static {
+  0% { background-position: 0 0; }
+  12.5% { background-position: -37% 61%; }
+  25% { background-position: 58% -23%; }
+  37.5% { background-position: -71% -47%; }
+  50% { background-position: 19% 83%; }
+  62.5% { background-position: 91% 34%; }
+  75% { background-position: -13% -89%; }
+  87.5% { background-position: 44% 17%; }
+}
+
+/* A band of bad tracking, shown while a glitch runs. */
+.crt-track {
+  inset: 0 0 auto;
+  height: 13vh;
+  opacity: 0;
+  -webkit-mask-image: linear-gradient(transparent, #000 25% 75%, transparent);
+  mask-image: linear-gradient(transparent, #000 25% 75%, transparent);
+}
+
+.crt-lines {
+  background: linear-gradient(rgba(0, 0, 0, 0.46), transparent 35% 65%, rgba(0, 0, 0, 0.46)) 0 0 / 100% var(--line, 4px);
+}
+
+/* The slow, soft bar that rolls down a TV picture. */
+.crt-hum {
+  inset: 0 0 auto;
+  height: 34vh;
+  background: linear-gradient(transparent, rgba(190, 205, 255, 0.07) 60%, transparent);
+}
+[data-style="retro"] .crt-hum { animation: crt-hum 11s linear infinite; }
+@keyframes crt-hum {
+  from { transform: translateY(-34vh); }
+  to { transform: translateY(100vh); }
+}
+
+/* Curved glass: darker towards the edges, with bulging sides and round corners. */
+.crt-glass {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath fill-rule='evenodd' d='M-1-1H101V101H-1ZM4.5 2.2Q50 0 95.5 2.2Q98.3 2.5 98.6 6Q100 50 98.6 94Q98.3 97.5 95.5 97.8Q50 100 4.5 97.8Q1.7 97.5 1.4 94Q0 50 1.4 6Q1.7 2.5 4.5 2.2Z'/%3E%3C/svg%3E") 0 0 / 100% 100%,
+    linear-gradient(155deg, rgba(255, 255, 255, 0.055), transparent 32%),
+    radial-gradient(ellipse 72% 72% at 50% 50%, transparent 55%, rgba(0, 0, 0, 0.72));
+}
+
+/* Only seen while the TV switches on. */
+.crt-off { background: #000; opacity: 0; }
+.crt-beam { background: linear-gradient(transparent, #eef2ff 30% 70%, transparent); opacity: 0; }

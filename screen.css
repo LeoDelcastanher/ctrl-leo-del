@@ -218,6 +218,8 @@ input[type="range"] {
   opacity: 0;
   pointer-events: none;
 }
+button.chip { background: transparent; }
+.chip[aria-pressed="true"],
 .chip:has(input:checked) {
   color: #0c0f10;
   background: #e8eced;

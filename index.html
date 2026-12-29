@@ -7,7 +7,8 @@
   <meta name="color-scheme" content="dark">
   <meta name="description" content="The Ctrl Leo Del logo, full screen, with the odd flicker and glitch.">
   <link rel="icon" href="logo.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="screen.css?v=2">
+  <link rel="stylesheet" href="screen.css?v=3">
+  <link rel="stylesheet" href="styles/retro.css?v=3">
 </head>
 <body>
   <main class="stage">
@@ -44,11 +45,27 @@
       </div>
     </div>
   </main>
+  <!-- The TV in the retro style. Hidden in every other style. -->
+  <div class="crt" aria-hidden="true">
+    <div class="crt-glow"></div>
+    <div class="crt-static"></div>
+    <div class="crt-track"></div>
+    <div class="crt-lines"></div>
+    <div class="crt-hum"></div>
+    <div class="crt-off"></div>
+    <div class="crt-beam"></div>
+    <div class="crt-glass"></div>
+  </div>
   <p class="hint">Click or press <kbd>F</kbd> for fullscreen &middot; <kbd>M</kbd> menu</p>
   <button class="menu-button" type="button" aria-controls="menu" aria-expanded="false">Menu <kbd>M</kbd></button>
 
   <!-- Everything here hides itself when the mouse stops moving, so it never ends up on camera. -->
   <aside class="menu" id="menu" aria-label="Logo screen settings" hidden>
+    <section>
+      <h2>Style</h2>
+      <div class="chips styles"></div>
+    </section>
+
     <section>
       <h2>Presets <span class="preset-state"></span></h2>
       <ol class="presets"></ol>
@@ -91,11 +108,11 @@
     </div>
     <p class="keys">
       <kbd>1</kbd>–<kbd>9</kbd> preset &middot; <kbd>&larr;</kbd> <kbd>&rarr;</kbd> previous / next preset<br>
-      <kbd>G</kbd> glitch &middot; <kbd>L</kbd> flicker &middot; <kbd>P</kbd> key press &middot; <kbd>Space</kbd> random
+      <kbd>S</kbd> next style &middot; <kbd>G</kbd> glitch &middot; <kbd>L</kbd> flicker &middot; <kbd>P</kbd> key press &middot; <kbd>Space</kbd> random
     </p>
   </aside>
   <div class="toast" role="status" aria-live="polite"></div>
 
-  <script src="screen.js?v=2"></script>
+  <script src="screen.js?v=3"></script>
 </body>
 </html>

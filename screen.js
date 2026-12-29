@@ -2,12 +2,19 @@
 // neon flicker, glitch or key press. Settings come from the link, e.g.
 // index.html?fx=flicker,glitch&every=20&bg=000000 (see README), and can be
 // changed live from the menu (M), which keeps the link up to date.
+// ?style= picks how the logo looks: each style has its own file in styles/.
 (() => {
   'use strict';
 
   // ---- Settings ------------------------------------------------------------
   const ALL_EFFECTS = ['flicker', 'glitch', 'press'];
-  const DEFAULTS = { fx: ALL_EFFECTS, every: 12, size: 60, bg: '0c0f10', drift: false, boot: true };
+  const DEFAULTS = { style: 'basic', fx: ALL_EFFECTS, every: 12, size: 60, bg: '0c0f10', drift: false, boot: true };
+
+  // The first style is the default. To add one, see "Adding a style" in the README.
+  const STYLES = [
+    { id: 'basic', name: 'Basic' },
+    { id: 'retro', name: 'Retro' },
+  ];
 
   // Presets set what the logo does and its background. Size and the intro
   // are about the screen it's on, so presets leave those alone.
@@ -39,7 +46,9 @@
       return Number.isFinite(v) ? clamp(v, min, max) : fallback;
     };
     const fx = (p.get('fx') || 'all').toLowerCase();
+    const style = (p.get('style') || '').toLowerCase();
     return {
+      style: STYLES.some(s => s.id === style) ? style : DEFAULTS.style,
       fx: fx === 'all' ? DEFAULTS.fx
         : fx === 'none' ? []
         : ALL_EFFECTS.filter(name => fx.split(',').map(s => s.trim()).includes(name)),
@@ -54,6 +63,7 @@
   // Only settings that differ from the defaults go in the link.
   function writeLink() {
     const p = new URLSearchParams();
+    if (settings.style !== DEFAULTS.style) p.set('style', settings.style);
     if (!settings.fx.length) p.set('fx', 'none');
     else if (settings.fx.length < ALL_EFFECTS.length) p.set('fx', settings.fx.join(','));
     if (settings.every !== DEFAULTS.every) p.set('every', settings.every);
@@ -69,6 +79,8 @@
   const root = document.documentElement;
 
   function render() {
+    document.body.dataset.style = settings.style;
+    if (settings.style === 'retro' && !root.style.getPropertyValue('--snow')) makeSnow();
     root.style.setProperty('--bg', '#' + settings.bg);
     root.style.setProperty('--size', settings.size + 'vmin');
     document.body.classList.toggle('drift', settings.drift);
@@ -184,8 +196,107 @@
     }));
   }
 
+  // ---- Retro style: the same effects, the way an old TV would do them -------
+  const stage = document.querySelector('.stage');
+  const tv = name => document.querySelector(`.crt-${name}`);
+
+  // About 240 scanlines, like a real TV, but never so thin that they shimmer
+  // on a small screen or an actual tube TV. Whole pixels keep them even.
+  function sizeScanlines() {
+    root.style.setProperty('--line', Math.max(4, Math.round(innerHeight / 240)) + 'px');
+  }
+  sizeScanlines();
+  addEventListener('resize', sizeScanlines);
+
+  // TV snow: short random dashes, one scanline high. Drawn once, on first use.
+  function makeSnow() {
+    const canvas = document.createElement('canvas');
+    canvas.width = 320;
+    canvas.height = 160;
+    const ctx = canvas.getContext('2d');
+    for (let y = 0; y < canvas.height; y++) {
+      for (let x = 0; x < canvas.width;) {
+        const length = Math.ceil(rand(0, 4));
+        const level = Math.round(255 * Math.random() ** 2.2);
+        ctx.fillStyle = `rgb(${level}, ${level}, ${level})`;
+        ctx.fillRect(x, y, length, 1);
+        x += length;
+      }
+    }
+    root.style.setProperty('--snow', `url(${canvas.toDataURL()})`);
+  }
+
+  const burstOfStatic = (strength, duration) =>
+    tv('static').animate([{ opacity: strength }, { opacity: 0.07 }], { duration, easing: 'ease-in' }).finished;
+
+  // Weak signal: the whole picture dims and comes back, with some snow.
+  async function retroFlicker() {
+    const dips = Math.round(rand(2, 5));
+    burstOfStatic(0.3, dips * 170);
+    for (let i = 0; i < dips; i++) {
+      stage.style.opacity = pick([0.35, 0.5, 0.7]);
+      await sleep(rand(55, 110));
+      stage.style.opacity = '';
+      await sleep(rand(50, 150));
+    }
+  }
+
+  // Bad tracking: torn strips under a band of snow. Sometimes the picture
+  // loses its hold and rolls once.
+  async function retroGlitch() {
+    const from = rand(5, 55);
+    const band = tv('track').animate([
+      { transform: `translateY(${from + 30}vh)`, opacity: 0.75 },
+      { transform: `translateY(${from}vh)`, opacity: 0.75 },
+    ], { duration: 620 }).finished;
+    burstOfStatic(0.22, 620);
+    await glitch();
+    if (Math.random() < 0.35) {
+      await stage.animate([
+        { transform: 'none', easing: 'ease-in' },
+        { transform: 'translateY(-100%)', offset: 0.5 },
+        { transform: 'translateY(100%)', offset: 0.5, easing: 'ease-out' },
+        { transform: 'none' },
+      ], { duration: 640 }).finished;
+    }
+    await band;
+  }
+
+  // The TV switches on: a bright line, then the picture opens out of it.
+  async function retroIntro() {
+    const line = 'scale(1, 0.004)';
+    const duration = 850;
+    const warm = 0.5; // the line shows for this part, then the picture opens
+    const open = 'cubic-bezier(0.3, 0, 0.2, 1)';
+    tv('off').animate([
+      { opacity: 1 }, { opacity: 1, offset: warm }, { opacity: 0, offset: warm + 0.2 }, { opacity: 0 },
+    ], { duration });
+    tv('beam').animate([
+      { opacity: 1 }, { opacity: 1, offset: warm }, { opacity: 0.45, offset: warm + 0.2 }, { opacity: 0 },
+    ], { duration });
+    tv('beam').animate([
+      { transform: 'scale(0, 0.012)', easing: 'ease-out' },
+      { transform: 'scale(1, 0.012)', offset: warm * 0.6 },
+      { transform: 'scale(1, 0.012)', offset: warm, easing: open },
+      { transform: 'none' },
+    ], { duration });
+    await stage.animate([
+      { transform: line, filter: 'brightness(3)' },
+      { transform: line, filter: 'brightness(3)', offset: warm, easing: open },
+      { transform: 'none', filter: 'brightness(1.7)' },
+    ], { duration }).finished;
+    burstOfStatic(0.55, 900);
+    await stage.animate([{ filter: 'brightness(1.7)' }, { filter: 'brightness(1)' }],
+      { duration: 900, easing: 'ease-out' }).finished;
+  }
+
   // ---- Scheduling ----------------------------------------------------------
   const EFFECTS = { flicker, glitch, press, intro };
+  // Styles can replace any effect; the rest stay as they are.
+  const STYLE_EFFECTS = {
+    retro: { flicker: retroFlicker, glitch: retroGlitch, intro: retroIntro },
+  };
+  const play = name => (STYLE_EFFECTS[settings.style]?.[name] || EFFECTS[name])();
   const WEIGHTS = { flicker: 5, glitch: 3, press: 2 };
   let busy = false;
 
@@ -200,11 +311,11 @@
     if (busy || !name) return;
     busy = true;
     try {
-      await EFFECTS[name]();
+      await play(name);
       // Now and then a second effect follows straight after.
       if (name !== 'press' && name !== 'intro' && settings.fx.length > 1 && Math.random() < 0.2) {
         await sleep(rand(120, 400));
-        await EFFECTS[chooseEffect()]();
+        await play(chooseEffect());
       }
     } finally {
       busy = false;
@@ -260,7 +371,18 @@
     return button;
   });
 
+  const styleButtons = STYLES.map(style => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'chip';
+    button.textContent = style.name;
+    button.addEventListener('click', () => selectStyle(style));
+    menu.querySelector('.styles').append(button);
+    return button;
+  });
+
   function syncMenu() {
+    styleButtons.forEach((b, i) => b.setAttribute('aria-pressed', String(STYLES[i].id === settings.style)));
     const active = activePreset();
     presetButtons.forEach((b, i) => b.setAttribute('aria-pressed', String(i === active)));
     menu.querySelector('.preset-state').textContent = active === -1 ? '· Custom' : '';
@@ -309,6 +431,17 @@
       ? (direction > 0 ? 0 : PRESETS.length - 1)
       : (current + direction + PRESETS.length) % PRESETS.length;
     selectPreset(next);
+  }
+
+  function selectStyle(style) {
+    settings.style = style.id;
+    changed();
+    if (menu.hidden) showToast(`Style · ${style.name}`);
+  }
+
+  function nextStyle() {
+    const current = STYLES.findIndex(s => s.id === settings.style);
+    selectStyle(STYLES[(current + 1) % STYLES.length]);
   }
 
   fxBoxes.forEach(box => box.addEventListener('change', () => {
@@ -363,6 +496,7 @@
     const key = e.key.toLowerCase();
     if (key === 'f') toggleFullscreen();
     else if (key === 'm') setMenu(!menuOpen());
+    else if (key === 's') nextStyle();
     else if (key === 'g') run('glitch');
     else if (key === 'l') run('flicker');
     else if (key === 'p') run('press');

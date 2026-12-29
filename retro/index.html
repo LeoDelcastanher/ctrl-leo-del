@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Ctrl Leo Del</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <link rel="icon" href="../logo.svg" type="image/svg+xml">
+  <style>html { background: #0c0f10; }</style>
+  <!-- Short link: /retro/ opens the logo screen with ?style=retro, keeping any other options. -->
+  <script>
+    const options = new URLSearchParams(location.search);
+    options.delete('style');
+    const rest = options.toString().replace(/%2C/g, ',');
+    location.replace('../?style=retro' + (rest ? '&' + rest : '') + location.hash);
+  </script>
+</head>
+<body>
+  <noscript><a href="../?style=retro">Ctrl Leo Del, retro style</a></noscript>
+</body>
+</html>
